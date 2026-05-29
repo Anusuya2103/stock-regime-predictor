@@ -1,0 +1,40 @@
+{
+  "sequence_length": 60,
+  "feature_columns": [
+    "rsi",
+    "macd",
+    "macd_signal",
+    "macd_histogram",
+    "bb_upper",
+    "bb_lower",
+    "bb_width",
+    "bb_position",
+    "atr",
+    "volume_ratio",
+    "volatility",
+    "high_low_ratio",
+    "close_open_ratio",
+    "price_to_sma_20",
+    "compound",
+    "sentiment_ma_5",
+    "sentiment_volatility_5",
+    "article_count",
+    "sentiment_extreme"
+  ],
+  "train_samples": 3911,
+  "val_samples": 602,
+  "test_samples": 607,
+  "feature_dim": 19,
+  "target_column": "return",
+  "date_range": {
+    "start": "2020-01-01",
+    "end": "2024-12-31"
+  },
+  "tickers": [
+    "AAPL",
+    "GOOGL",
+    "MSFT",
+    "RELIANCE.NS",
+    "TSLA"
+  ]
+}

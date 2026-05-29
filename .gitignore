@@ -1,0 +1,107 @@
+# ============================================================
+# Python
+# ============================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+
+# ============================================================
+# Virtual environments
+# ============================================================
+venv/
+env/
+.env/
+.venv/
+ENV/
+
+# ============================================================
+# Environment variables / secrets
+# ============================================================
+.env
+.env.*
+*.env
+secrets.yaml
+secrets.json
+
+# ============================================================
+# Data files — large / auto-generated, regenerate with download_data.py
+# ============================================================
+
+# PyTorch sequence tensors (large: X_train=52MB, X_test/val=11MB each)
+data/processed/*.pt
+
+# Parquet splits (regenerated from raw data)
+data/processed/*.parquet
+
+# Raw cache pickles (NewsCollector, StockCollector cache files)
+data/raw/*.pkl
+data/raw/*.cache
+
+# Keep processed metadata (small, useful to version)
+!data/processed/sequence_info.json
+!data/processed/data_statistics.json
+
+# ============================================================
+# Model weights — large binary files
+# ============================================================
+models/*.pt
+models/*.pth
+models/*.pkl
+models/*.h5
+
+# ============================================================
+# Logs
+# ============================================================
+logs/
+*.log
+*.log.zip
+
+# ============================================================
+# Reports — auto-generated on each eval run
+# ============================================================
+reports/evaluation/predictions.csv
+reports/evaluation/model_metrics.csv
+reports/evaluation/evaluation_summary.json
+reports/regime_analysis/*.npy
+reports/regime_analysis/*.csv
+reports/regime_analysis/*.json
+reports/figures/*.png
+reports/figures/*.jpg
+
+# Keep docs
+!docs/
+
+# ============================================================
+# Claude internal files — not meant for public repos
+# ============================================================
+.claude/
+
+# ============================================================
+# IDE / OS
+# ============================================================
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ============================================================
+# Jupyter
+# ============================================================
+.ipynb_checkpoints/
+*.ipynb
+
+# ============================================================
+# Testing / coverage
+# ============================================================
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/

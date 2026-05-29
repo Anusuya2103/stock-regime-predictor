@@ -1,0 +1,62 @@
+# Core Dependencies
+numpy
+pandas
+scipy
+scikit-learn
+
+# Deep Learning
+torch
+torchvision
+
+# Hidden Markov Models
+hmmlearn
+
+# Financial Data
+yfinance
+TA-Lib
+
+# NLP / Sentiment Analysis
+transformers
+torchtext
+vaderSentiment
+textblob
+
+# Visualization
+matplotlib
+seaborn
+plotly
+
+# Dashboard
+streamlit
+dash
+
+# Configuration
+pyyaml
+python-dotenv
+
+# Logging
+loguru
+
+# Progress Bars
+tqdm
+
+# Benchmark Models
+arch
+statsmodels
+
+# Testing
+pytest
+pytest-cov
+pytest-mock
+
+# Code Quality
+black
+flake8
+isort
+mypy
+
+# Utilities
+joblib
+requests
+beautifulsoup4
+lxml

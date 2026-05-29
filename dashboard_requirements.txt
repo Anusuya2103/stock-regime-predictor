@@ -1,0 +1,13 @@
+# Dashboard specific requirements
+streamlit
+plotly
+pandas
+numpy
+yfinance
+torch
+pillow
+python-dotenv
+pytz
+
+# Additional dependencies for dashboard
+vaderSentiment

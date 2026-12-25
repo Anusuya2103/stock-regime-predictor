@@ -64,7 +64,7 @@ model:
   learning_rate: 0.001
   weight_decay: 0.0001
   gate_type: "multiplicative"
-  use_attention: false
+  use_attention: false   # optional ablation; set true to enable temporal attention pooling
 
 # Training Configuration
 training:
@@ -92,17 +92,25 @@ evaluation:
     regression:
       - "rmse"
       - "mae"
-      - "mape"
+      # mape removed — unreliable for return series that pass through zero.
+      # Use smape or directional accuracy (mda) instead.
+      - "smape"
       - "r2"
+      - "mda"           # directional accuracy
+      - "theils_u"      # skill vs naive random-walk
     trading:
       - "sharpe_ratio"
       - "max_drawdown"
       - "win_rate"
       - "profit_factor"
+      - "sortino_ratio"
   benchmarks:
     - "garch"
     - "vanilla_lstm"
     - "arima"
+    - "naive"
+    - "historical_mean"
+    - "random_forest"
   significance_level: 0.05
 
 # Dashboard Configuration

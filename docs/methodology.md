@@ -1,96 +1,96 @@
-# Methodology
+# Methodology — MarketMind AI
 
-## Project Overview
+## 1. Problem Framing
 
-This project implements an **HMM-Gated BiLSTM** model for financial prediction, combining:
-- **Hidden Markov Models (HMM)** for market regime detection
-- **Bidirectional LSTM** for sequential pattern learning
-- **Regime-based gating mechanism** for adaptive prediction
+We treat financial return prediction as a **supervised regression** task:
 
-## Architecture
+- **Input:** A 60-day window of 19 market features (technical indicators + sentiment)
+- **Output:** Next-day percentage return `r_{t+1} = (P_{t+1} − P_t) / P_t`
+- **Target stationary:** Daily returns are approximately stationary; raw prices are not.
 
-### 1. Market Regime Detection (HMM)
+## 2. Market Regime Detection (HMM)
 
-The Hidden Markov Model detects latent market regimes:
-- **Bull Market** (low volatility, positive returns)
-- **Bear Market** (high volatility, negative returns)  
-- **Sideways Market** (moderate volatility, range-bound)
+### Model
 
-Features used:
-- Returns: `r_t = (P_t - P_{t-1}) / P_{t-1}`
-- Volatility: Rolling 20-day standard deviation of returns
+A Gaussian HMM with K=3 hidden states fitted on:
+- Rolling 20-day volatility of returns
+- Volume ratio (daily volume / 20-day moving average)
+- Average True Range (14-day)
+- High-low ratio
 
-### 2. HMM-Gated BiLSTM
+### Assumptions
 
-The neural network architecture:
+- Emissions are multivariate Gaussian (full covariance)
+- Market regimes are latent states with Markov transitions
+- The number of regimes (K=3) is empirically chosen
+
+### Filtered vs smoothed probabilities
+
+For BiLSTM training we use **filtered probabilities** from the forward algorithm:
 
 ```
-Input → BiLSTM → Regime Embedding → Gating → Attention → FC → Output
+P(s_t | o_1, ..., o_t)
 ```
 
-Components:
-- **Bidirectional LSTM**: Captures forward and backward temporal dependencies
-- **Regime Embedding**: Maps discrete regime labels to continuous vectors
-- **Gate Network**: Learns regime-specific transformations via sigmoid gating
-- **Attention Mechanism**: Focuses on relevant timesteps
-- **Fully Connected Head**: Produces final predictions
+This uses only past and current observations, not future ones.  Using smoothed posteriors (Viterbi or forward-backward) for training would constitute look-ahead bias.
 
-### 3. Training Strategy
+For post-hoc historical analysis (visualisation), smoothed posteriors are acceptable.
 
-- **Loss Function**: MSE for regression
-- **Optimizer**: Adam with learning rate 0.001
-- **Regularization**: Dropout (0.2), Gradient clipping
-- **Early Stopping**: Patience of 10-15 epochs
-- **Validation**: Time-series split (80/20)
+### State interpretation
 
-## Evaluation Metrics
+States are interpreted by computing the mean volatility and return within each identified state **after** fitting.  Labels such as "Low_Volatility" / "High_Volatility" are empirical, not assumed.
 
-### Regression Metrics
-- RMSE (Root Mean Squared Error)
-- MAE (Mean Absolute Error)
-- MAPE (Mean Absolute Percentage Error)
-- R² Score
-- Directional Accuracy
+## 3. HMM-Gated Bidirectional LSTM
 
-### Trading Metrics
-- Sharpe Ratio
-- Sortino Ratio
-- Maximum Drawdown
-- Calmar Ratio
-- Win Rate
-- Profit Factor
+### Architecture rationale
 
-## Data Pipeline
+| Design choice | Rationale |
+|--------------|-----------|
+| Bidirectional | Within the 60-day window, backward LSTM can detect end-of-window patterns (exhaustion, reversal) that forward LSTM misses |
+| LayerNorm | Stabilises training with multi-ticker data at different price scales |
+| Multiplicative gate | Regime probabilities modulate feature salience, not just add a bias |
+| MSE loss | Standard for regression; combined with early stopping |
 
-1. **Data Collection**: yfinance for stock prices
-2. **Feature Engineering**: Technical indicators (RSI, MACD, Bollinger Bands)
-3. **Sentiment Analysis**: VADER for financial news
-4. **Sequence Creation**: Sliding windows for LSTM
-5. **Scaling**: StandardScaler with rolling window
+### Why not use raw prices as target?
 
-## Experiments
+Applying StandardScaler to a non-stationary price series produces numbers that look like normalised values but have no clean inverse-transform because the mean and variance shift over time.  R² near zero is the symptom.  Daily returns are approximately stationary and have a well-defined meaning.
 
-### Baseline Models
-- Vanilla LSTM
-- GRU
-- ARIMA
-- GARCH
+## 4. Temporal Leakage Prevention
 
-### Ablation Studies
-- Without regime gating
-- Without attention
-- Without sentiment features
-- Different number of regimes (2, 3, 4, 5)
+The following leakage vectors are explicitly addressed:
 
-## Results
+| Vector | Prevention |
+|--------|-----------|
+| Scaling with full dataset | StandardScaler.fit() on training split only |
+| HMM fitted on test data | HMM fitted on training split only, applied to test |
+| Smoothed HMM probs as features | predict_filtered() (forward algorithm) used for training |
+| Cross-ticker sequence contamination | Sequences built per-ticker before concatenation |
+| Rolling indicators using future data | All indicators use `.rolling(window).mean()` — no future access |
+| Target shift | Target is row `i + seq_len`, window covers rows `i` to `i + seq_len − 1` |
 
-The HMM-Gated BiLSTM typically outperforms baselines by:
-- 5-15% improvement in RMSE
-- 3-8% improvement in directional accuracy
-- Better adaptation to regime changes
+## 5. Evaluation
 
-## References
+### Regression metrics
 
-1. Hochreiter, S., & Schmidhuber, J. (1997). Long Short-Term Memory.
-2. Rabiner, L. (1989). A Tutorial on Hidden Markov Models.
-3. Hochreiter, R. (2005). Stock Return Prediction with Hidden Markov Models.
+| Metric | Formula | Used? |
+|--------|---------|-------|
+| RMSE | √(mean((ŷ − y)²)) | ✅ Primary |
+| MAE | mean(|ŷ − y|) | ✅ |
+| sMAPE | mean(|ŷ−y| / ((|ŷ|+|y|)/2)) · 100 | ✅ |
+| R² | 1 − SS_res/SS_tot | ✅ |
+| MDA | mean(sign(ŷ_t − ŷ_{t−1}) = sign(y_t − y_{t−1})) | ✅ |
+| MAPE | mean(|ŷ−y|/|y|) · 100 | ❌ Removed — undefined for near-zero returns |
+
+### Trading simulation
+
+A direction-following simulation: go long when predicted return > 0, short when < 0.  Returns are scaled to a realistic daily unit to prevent inf/nan from near-zero standardised values.
+
+**Important:** Trading metrics are illustrative only.  No transaction costs, slippage, borrowing costs, or position limits are modelled.
+
+## 6. References
+
+1. Hochreiter, S., & Schmidhuber, J. (1997). Long Short-Term Memory. *Neural Computation*, 9(8), 1735–1780.
+2. Rabiner, L. (1989). A Tutorial on Hidden Markov Models. *Proceedings of the IEEE*, 77(2), 257–286.
+3. Baum, L., & Petrie, T. (1966). Statistical inference for probabilistic functions of finite state Markov chains. *Annals of Mathematical Statistics*, 37(6), 1554–1563.
+4. Rydén, T., Teräsvirta, T., & Åsbrink, S. (1998). Stylized facts of daily return series and the hidden Markov model. *Journal of Applied Econometrics*, 13(3), 217–244.
+5. Diebold, F., & Mariano, R. (1995). Comparing predictive accuracy. *Journal of Business and Economic Statistics*, 13(3), 253–263.

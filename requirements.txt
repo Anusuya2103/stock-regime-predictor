@@ -1,62 +1,59 @@
-# Core Dependencies
-numpy
-pandas
-scipy
-scikit-learn
+# ── Core ──────────────────────────────────────────────────────────────────────
+numpy>=1.24
+pandas>=2.0
+scipy>=1.10
+scikit-learn>=1.3
 
-# Deep Learning
-torch
-torchvision
+# ── Deep Learning ──────────────────────────────────────────────────────────────
+torch>=2.0
 
-# Hidden Markov Models
-hmmlearn
+# ── Hidden Markov Models ───────────────────────────────────────────────────────
+hmmlearn>=0.3
 
-# Financial Data
-yfinance
-TA-Lib
+# ── Financial Data ─────────────────────────────────────────────────────────────
+yfinance>=0.2.36
+# Note: TA-Lib removed — all technical indicators are computed in pure Python
+# (src/data/processors/technical_indicators.py) to avoid the C-library dependency.
 
-# NLP / Sentiment Analysis
-transformers
-torchtext
-vaderSentiment
-textblob
+# ── NLP / Sentiment Analysis ───────────────────────────────────────────────────
+# vaderSentiment is used directly (not torchtext or transformers) for financial
+# news sentiment scoring.  FinBERT is listed as an optional future enhancement.
+vaderSentiment>=3.3
 
-# Visualization
-matplotlib
-seaborn
-plotly
+# ── Visualisation ──────────────────────────────────────────────────────────────
+matplotlib>=3.7
+seaborn>=0.12
+plotly>=5.15
 
-# Dashboard
-streamlit
-dash
+# ── Dashboard ──────────────────────────────────────────────────────────────────
+# Only Streamlit is used; Dash was removed (not imported anywhere).
+streamlit>=1.28
 
-# Configuration
-pyyaml
-python-dotenv
+# ── Configuration ──────────────────────────────────────────────────────────────
+pyyaml>=6.0
+python-dotenv>=1.0
 
-# Logging
-loguru
+# ── Logging ───────────────────────────────────────────────────────────────────
+loguru>=0.7
 
-# Progress Bars
-tqdm
+# ── Progress ──────────────────────────────────────────────────────────────────
+tqdm>=4.65
 
-# Benchmark Models
-arch
-statsmodels
+# ── Statistical / Benchmark Models ────────────────────────────────────────────
+arch>=6.2
+statsmodels>=0.14
 
-# Testing
-pytest
-pytest-cov
-pytest-mock
+# ── Testing ───────────────────────────────────────────────────────────────────
+pytest>=7.4
+pytest-cov>=4.1
+pytest-mock>=3.11
 
-# Code Quality
-black
-flake8
-isort
-mypy
+# ── Code Quality ──────────────────────────────────────────────────────────────
+black>=23.0
+flake8>=6.0
+isort>=5.12
 
-# Utilities
-joblib
-requests
-beautifulsoup4
-lxml
+# ── Utilities ─────────────────────────────────────────────────────────────────
+joblib>=1.3
+requests>=2.31
+pillow>=10.0

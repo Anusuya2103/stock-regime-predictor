@@ -18,25 +18,25 @@ env/
 ENV/
 
 # ============================================================
-# Environment variables / secrets
+# Environment variables / secrets  (keep .env.example)
 # ============================================================
 .env
-.env.*
-*.env
+.env.local
 secrets.yaml
 secrets.json
 
 # ============================================================
-# Data files — large / auto-generated, regenerate with download_data.py
+# Data files — large / auto-generated
+# Regenerate with: python scripts/download_data.py
 # ============================================================
 
-# PyTorch sequence tensors (large: X_train=52MB, X_test/val=11MB each)
+# PyTorch sequence tensors (~50MB per split)
 data/processed/*.pt
 
-# Parquet splits (regenerated from raw data)
+# Parquet splits (regenerated from raw OHLCV)
 data/processed/*.parquet
 
-# Raw cache pickles (NewsCollector, StockCollector cache files)
+# Raw cache pickles (collector cache files)
 data/raw/*.pkl
 data/raw/*.cache
 
@@ -46,6 +46,7 @@ data/raw/*.cache
 
 # ============================================================
 # Model weights — large binary files
+# Regenerate with: python scripts/train_model.py
 # ============================================================
 models/*.pt
 models/*.pth
@@ -60,7 +61,7 @@ logs/
 *.log.zip
 
 # ============================================================
-# Reports — auto-generated on each eval run
+# Reports — auto-generated on each evaluation run
 # ============================================================
 reports/evaluation/predictions.csv
 reports/evaluation/model_metrics.csv
@@ -70,14 +71,6 @@ reports/regime_analysis/*.csv
 reports/regime_analysis/*.json
 reports/figures/*.png
 reports/figures/*.jpg
-
-# Keep docs
-!docs/
-
-# ============================================================
-# Claude internal files — not meant for public repos
-# ============================================================
-.claude/
 
 # ============================================================
 # IDE / OS
@@ -105,3 +98,8 @@ htmlcov/
 dist/
 build/
 *.egg-info/
+
+# ============================================================
+# Misc stray files
+# ============================================================
+git               # stray file at root (not the .git directory)

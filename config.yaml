@@ -113,6 +113,17 @@ evaluation:
     - "random_forest"
   significance_level: 0.05
 
+# Leakage-controlled ablation experiments. All candidate selection uses validation.
+experiments:
+  seeds: [42, 43, 44, 45, 46]
+  cost_per_turnover: 0.001
+  cvar_confidence: 0.95
+  minimum_hmm_history: 126
+  refit_days_candidates: [10, 20, 40]
+  l1_candidates: [0.01, 0.05, 0.1]
+  l2_candidates: [0.01, 0.05, 0.1]
+  report_path: "reports/ablation_results.json"
+
 # Dashboard Configuration
 dashboard:
   port: 8501

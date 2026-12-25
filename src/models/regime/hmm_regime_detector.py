@@ -102,7 +102,11 @@ class HMMRegimeDetector:
     # Fitting
     # ------------------------------------------------------------------
 
-    def fit(self, df: pd.DataFrame) -> "HMMRegimeDetector":
+    def fit(
+        self,
+        df: pd.DataFrame,
+        lengths: Optional[List[int]] = None,
+    ) -> "HMMRegimeDetector":
         """Fit the HMM to data.
 
         IMPORTANT: Pass only training-split data here.  Fitting on
@@ -121,16 +125,16 @@ class HMMRegimeDetector:
         features = self._extract_features(df)
         scaled = self.scaler.fit_transform(features)
 
-        self.model.fit(scaled)
+        self.model.fit(scaled, lengths=lengths)
         self.is_fitted = True
 
         # Diagnostics
-        log_ll = self.model.score(scaled)
+        log_ll = self.model.score(scaled, lengths=lengths)
         logger.info(f"HMM log-likelihood on training data: {log_ll:.2f}")
         logger.info(f"Transition matrix:\n{self.model.transmat_}")
 
         # Assign human-readable regime names
-        labels = self.model.predict(scaled)
+        labels = self.model.predict(scaled, lengths=lengths)
         self.regime_names = self._assign_regime_names(df, labels)
 
         return self
@@ -139,7 +143,11 @@ class HMMRegimeDetector:
     # Smoothed predictions (Viterbi / posterior) — HISTORICAL USE ONLY
     # ------------------------------------------------------------------
 
-    def predict(self, df: pd.DataFrame) -> np.ndarray:
+    def predict(
+        self,
+        df: pd.DataFrame,
+        lengths: Optional[List[int]] = None,
+    ) -> np.ndarray:
         """Return Viterbi-decoded regime sequence (smoothed).
 
         Uses ALL observations — not suitable for real-time inference.
@@ -153,9 +161,13 @@ class HMMRegimeDetector:
         """
         self._assert_fitted()
         scaled = self.scaler.transform(self._extract_features(df))
-        return self.model.predict(scaled)
+        return self.model.predict(scaled, lengths=lengths)
 
-    def predict_proba(self, df: pd.DataFrame) -> np.ndarray:
+    def predict_proba(
+        self,
+        df: pd.DataFrame,
+        lengths: Optional[List[int]] = None,
+    ) -> np.ndarray:
         """Return smoothed posterior probabilities P(state_t | all obs).
 
         Uses ALL observations — not suitable for real-time inference.
@@ -169,13 +181,17 @@ class HMMRegimeDetector:
         """
         self._assert_fitted()
         scaled = self.scaler.transform(self._extract_features(df))
-        return self.model.predict_proba(scaled)
+        return self.model.predict_proba(scaled, lengths=lengths)
 
     # ------------------------------------------------------------------
     # Filtered predictions (forward algorithm) — REAL-TIME / CAUSAL
     # ------------------------------------------------------------------
 
-    def predict_filtered(self, df: pd.DataFrame) -> Tuple[np.ndarray, np.ndarray]:
+    def predict_filtered(
+        self,
+        df: pd.DataFrame,
+        initial_probabilities: Optional[np.ndarray] = None,
+    ) -> Tuple[np.ndarray, np.ndarray]:
         """Return FILTERED regime probabilities P(state_t | obs_1..t).
 
         Uses only observations up to and including time t, so there is
@@ -206,7 +222,21 @@ class HMMRegimeDetector:
         log_startprob = np.log(np.maximum(self.model.startprob_, 1e-300))
         log_transmat = np.log(np.maximum(self.model.transmat_, 1e-300))
 
-        log_alpha[0] = log_startprob + log_emissions[0]
+        if initial_probabilities is None:
+            log_alpha[0] = log_startprob + log_emissions[0]
+        else:
+            initial = np.asarray(initial_probabilities, dtype=float)
+            if initial.shape != (n_states,):
+                raise ValueError(
+                    f"initial_probabilities must have shape ({n_states},), "
+                    f"got {initial.shape}."
+                )
+            initial = np.maximum(initial, 1e-300)
+            initial /= initial.sum()
+            log_alpha[0] = (
+                np.logaddexp.reduce(np.log(initial)[:, None] + log_transmat, axis=0)
+                + log_emissions[0]
+            )
         for t in range(1, n_samples):
             log_alpha[t] = (
                 np.logaddexp.reduce(log_alpha[t - 1] + log_transmat.T, axis=1)
